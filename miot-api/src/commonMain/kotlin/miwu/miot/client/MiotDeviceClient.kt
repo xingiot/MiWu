@@ -6,6 +6,7 @@ import miwu.miot.model.MiotSuccess
 import miwu.miot.model.MiotUser
 import miwu.miot.model.att.PropertyList
 import miwu.miot.model.miot.MiotDevice
+import miwu.miot.model.timer.CloudTimerScene
 
 /**
  * 与 MIoT (小米物联网) 设备交互的客户端接口。
@@ -64,4 +65,20 @@ interface MiotDeviceClient : AutoCloseable {
     suspend fun action(
         device: MiotDevice, siid: Int, aiid: Int, vararg input: Any
     ): Result<Any?>
+
+    suspend fun listTimers(device: MiotDevice): Result<List<CloudTimerScene>> =
+        Result.failure(UnsupportedOperationException("Cloud timers not supported by this client"))
+
+    suspend fun setCountdownTimer(
+        device: MiotDevice,
+        siid: Int,
+        piid: Int,
+        targetOn: Boolean,
+        delayMinutes: Int,
+        existingUsId: Long = 0L,
+    ): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Cloud timers not supported by this client"))
+
+    suspend fun deleteTimer(usId: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Cloud timers not supported by this client"))
 }

@@ -1,7 +1,10 @@
 package com.github.miwu.ui.device
 
 import android.content.Context
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
@@ -40,17 +43,57 @@ class DeviceActivity : ViewActivityX<Binding>(Binding::inflate) {
         with(viewModel) {
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    event.collect { pendingEvent ->
-                        pendingEvent?.let {
-                            onEvent(it)
-                            consumeEvent(it)
+                    launch {
+                        event.collect { pendingEvent ->
+                            pendingEvent?.let {
+                                onEvent(it)
+                                consumeEvent(it)
+                            }
                         }
+                    }
+                    launch {
+                        countdownState.collect(::renderCountdownState)
+                    }
+                    launch {
+                        outletMetrics.collect(::renderOutletMetrics)
                     }
                 }
             }
             printDeviceInfo()
             updateFavoriteButton()
+            setupClickAnimations()
             manager?.init()
+        }
+    }
+
+    private fun setupClickAnimations() {
+        listOf(
+            binding.countdownModeBtn,
+            binding.countdown15m,
+            binding.countdown30m,
+            binding.countdown60m,
+            binding.countdown90m,
+            binding.countdownCancel,
+            binding.countdownRefresh,
+        ).forEach(::applyPressScaleAnimation)
+    }
+
+    private fun applyPressScaleAnimation(target: View) {
+        target.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(75).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(140)
+                        .setInterpolator(OvershootInterpolator(1.2f))
+                        .start()
+                }
+            }
+            false
         }
     }
 
@@ -68,7 +111,50 @@ class DeviceActivity : ViewActivityX<Binding>(Binding::inflate) {
                 }
                 wrapperList.forEach(MiwuWrapper<*>::init)
             }
+
+            is DeviceViewModel.Event.Toast -> {
+                event.message.toast()
+            }
         }
+    }
+
+    fun onToggleCountdownMode() {
+        viewModel.toggleCountdownTargetMode()
+    }
+
+    fun onStartCountdown(minutes: Int) {
+        viewModel.startCountdown(minutes)
+    }
+
+    fun onCancelCountdown() {
+        viewModel.cancelCountdown()
+    }
+
+    fun onRefreshCountdown() {
+        viewModel.refreshCountdown()
+    }
+
+    private fun renderOutletMetrics(state: DeviceViewModel.OutletMetricsUiState) {
+        binding.outletMetricsCard.isVisible = state.visible
+        binding.metricPowerValue.text = state.powerText
+        binding.metricVoltageValue.text = state.voltageText
+        binding.metricCurrentValue.text = state.currentText
+        binding.metricConsumptionValue.text = state.consumptionText
+    }
+
+    private fun renderCountdownState(state: DeviceViewModel.CountdownUiState) {
+        binding.countdownCard.isVisible = state.visible
+        binding.countdownModeBtn.text = if (state.targetOn) "到时开启" else "到时关闭"
+        binding.countdownStatus.text = state.statusText
+        binding.countdownCancel.isVisible = state.activeTimer != null
+        val enabled = !state.isLoading
+        binding.countdown15m.isEnabled = enabled
+        binding.countdown30m.isEnabled = enabled
+        binding.countdown60m.isEnabled = enabled
+        binding.countdown90m.isEnabled = enabled
+        binding.countdownCancel.isEnabled = enabled
+        binding.countdownRefresh.isEnabled = enabled
+        binding.countdownModeBtn.isEnabled = enabled
     }
 
     fun onStarButtonClick() {
@@ -115,9 +201,13 @@ class DeviceActivity : ViewActivityX<Binding>(Binding::inflate) {
         }
 
     private fun initDeviceLayout() {
+        val useCompactOutletMetrics = viewModel.outletMetrics.value.visible
         with(viewModel.manager?.layout ?: return) {
             with(binding) {
                 Header {
+                    if (useCompactOutletMetrics && it.serviceName == "power-consumption") {
+                        return@Header
+                    }
                     header.addWidget(it)
                 }
                 HeaderPanel {

@@ -64,7 +64,7 @@ class MiotDeviceManagerImpl internal constructor(
 
     companion object {
         private const val STALE_PROTECTION_BUFFER = 30000L
-        private const val REFRESH_INTERVAL = 1000L
+        private const val REFRESH_INTERVAL = 3000L
     }
 
     private val widgetHolders = CopyOnWriteArrayList<WidgetLoader.WidgetHolder>()
@@ -176,6 +176,7 @@ class MiotDeviceManagerImpl internal constructor(
      * @param value 新的属性值
      */
     override fun updateValue(siid: Int, piid: Int, value: Any) {
+        callback?.onPropertyWriteRequested(siid, piid, value)
         scope.launch {
             val key = siid to piid
             val previousValue = latestValues[key]
@@ -293,6 +294,8 @@ class MiotDeviceManagerImpl internal constructor(
                 // 跳过脏属性, 本地值优先于可能过时的云端值
                 if (dirtyProperties.containsKey(attKey)) continue
 
+                callback?.onPropertyUpdated(att.siid, att.piid, att.value)
+
                 if (attKey == widget.siid to widget.piid) {
                     widget.updateValue(att.value)
                 }
@@ -304,6 +307,7 @@ class MiotDeviceManagerImpl internal constructor(
     }
 
     private suspend fun notifyValue(siid: Int, piid: Int, value: Any) = withContext(dispatcher) {
+        callback?.onPropertyUpdated(siid, piid, value)
         for (holder in widgetHolders) {
             val widget = holder.widget
             if (widget.allowRead && widget.siid == siid && widget.piid == piid) {

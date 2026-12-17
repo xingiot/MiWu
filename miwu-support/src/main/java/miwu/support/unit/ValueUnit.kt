@@ -22,6 +22,7 @@ object ValueUnit {
         Minutes -> "min"
         Pascal -> "Pa"
         Arcdegrees -> "Rad"
+        Watt -> "W"
         else -> unit
     }
 
@@ -83,4 +84,9 @@ object ValueUnit {
      * 弧角度
      */
     const val Arcdegrees = "arcdegrees"
+
+    /**
+     * 瓦特
+     */
+    const val Watt = "watt"
 }

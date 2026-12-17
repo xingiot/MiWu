@@ -6,9 +6,6 @@ import com.github.miwu.domain.repository.DeviceIconRepository
 import com.github.miwu.domain.repository.DeviceMetadataRepository
 import com.github.miwu.domain.repository.FavoriteDeviceRepository
 import com.github.miwu.utils.Logger
-import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsBytes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +19,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
-import org.koin.core.annotation.Named
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.koin.core.annotation.Singleton
 
 @Singleton
@@ -30,7 +28,7 @@ import org.koin.core.annotation.Singleton
 class DeviceIconRepositoryImpl(
     favoriteDeviceRepository: FavoriteDeviceRepository,
     metadataRepository: DeviceMetadataRepository,
-    private val httpClient: HttpClient,
+    private val okHttpClient: OkHttpClient,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @AppScope applicationScope: CoroutineScope,
 ) : DeviceIconRepository {
@@ -63,7 +61,12 @@ class DeviceIconRepositoryImpl(
                 if (mutableIcons.value.containsKey(model)) return@forEach
                 val url = iconUrls[model] ?: return@forEach
                 try {
-                    put(model, httpClient.get(url).bodyAsBytes())
+                    val request = Request.Builder().url(url).build()
+                    okHttpClient.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            response.body?.bytes()?.let { put(model, it) }
+                        }
+                    }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {

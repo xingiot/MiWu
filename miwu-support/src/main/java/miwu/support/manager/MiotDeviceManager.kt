@@ -121,5 +121,9 @@ abstract class MiotDeviceManager {
         fun onDeviceInitiated()
 
         fun onDeviceAttLoaded(specAtt: SpecAtt) = Unit
+
+        fun onPropertyUpdated(siid: Int, piid: Int, value: Any?) = Unit
+
+        fun onPropertyWriteRequested(siid: Int, piid: Int, value: Any) = Unit
     }
 }

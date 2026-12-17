@@ -8,6 +8,7 @@ import miwu.miot.client.transport.TransportMiotUserClient
 import miwu.miot.common.MIOT_SERVER_URL
 import miwu.miot.interceptor.MiotAuthInterceptor
 import miwu.miot.model.MiotUser
+import miwu.miot.model.miot.MiotDevice
 import miwu.miot.model.request.ActionBody
 import miwu.miot.model.request.GetDevices
 import miwu.miot.model.request.GetHome
@@ -65,6 +66,28 @@ class MiotClientSessionImpl(
             miotService.setDeviceAtt(body)
 
         override suspend fun requestAction(body: ActionBody) = miotService.doAction(body)
+
+        override suspend fun listTimers(device: MiotDevice) =
+            miotService.listDeviceTimers(device)
+
+        override suspend fun setCountdownTimer(
+            device: MiotDevice,
+            siid: Int,
+            piid: Int,
+            targetOn: Boolean,
+            delayMinutes: Int,
+            existingUsId: Long,
+        ) = miotService.setDeviceCountdownTimer(
+            device = device,
+            siid = siid,
+            piid = piid,
+            targetOn = targetOn,
+            delayMinutes = delayMinutes,
+            existingUsId = existingUsId,
+        )
+
+        override suspend fun deleteTimer(usId: String) =
+            miotService.deleteDeviceTimer(usId)
     }
 
     override fun close() {

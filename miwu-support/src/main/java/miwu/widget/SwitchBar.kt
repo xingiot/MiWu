@@ -10,6 +10,7 @@ import miwu.support.MiwuWidget
 @Bind<Property>("fan", "on")
 @Bind<Property>("camera", "on")
 @Bind<Property>("dehumidifier", "on")
+@Bind<Property>("switch", "on")
 class SwitchBar : MiwuWidget<Boolean>() {
     override val icon get() = Icons.Power
 }

@@ -88,7 +88,6 @@ dependencies {
     implementation(project(":miot-api"))
     implementation(project(":miot-api-common"))
     implementation(project(":miot-api-impl"))
-    implementation(project(":miot-api-kmp-impl"))
     implementation(project(":miwu-dispatchers"))
 
 
@@ -157,11 +156,8 @@ dependencies {
     implementation(libs.slf4j.api)
     implementation(libs.alexzhirkevich.custom.qr.generator)
     implementation(libs.squareup.okio)
+    implementation(libs.squareup.okhttp)
     implementation(libs.resultat)
-
-
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.okhttp)
 
 
     testImplementation(libs.junit)
